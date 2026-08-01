@@ -16,14 +16,17 @@ L'objectif est de transformer des journaux de combat bruts en tableaux exploitab
 
 ## Structure du projet
 
+
+```text
 Nox
 │
-├── docs # Documentation du projet
-├── parser # Code d'analyse des fichiers
-├── data # Données d'entrée et résultats
-├── tests # Tests automatiques
-├── assets # Ressources diverses
-└── .github # Configuration GitHub
+├── docs        # Documentation du projet
+├── parser      # Code d'analyse des fichiers
+├── data        # Données d'entrée et résultats
+├── tests       # Tests automatiques
+├── assets      # Ressources diverses
+└── .github     # Configuration GitHub
+```
 
 
 
