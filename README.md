@@ -1,42 +1,67 @@
-# Nox
+# ⚔️ Parseur Wakfu
 
-## Description
+> Analyse automatique des combats Wakfu contre **Nox**.
 
-Nox est un projet d'analyse et d'organisation automatique de données issues de combats multi-tours.
+---
 
-L'objectif est de transformer des journaux de combat bruts en tableaux exploitables, avec une structure claire permettant l'analyse des dégâts, des actions et des résultats.
+## 🎯 Objectif
 
-## Objectifs du projet
+Transformer automatiquement un **chat log Wakfu** en :
 
-- Parser automatiquement des logs de combat
-- Extraire les informations importantes
-- Remplir automatiquement des tableaux Excel
-- Générer des résultats structurés
-- Faciliter l'analyse des performances
+- 📊 Un fichier Excel rempli automatiquement
+- 📄 Un rapport d'analyse détaillé
+- 🔍 Un replay complet de chaque dégât
+- 📈 Des statistiques par joueur, invocation et tour
 
-## Structure du projet
+---
 
+## 🚀 État du projet
+
+| Module | État |
+|---------|:----:|
+| 📖 Lecture du log | ⏳ |
+| 🧹 Dédoublonnage | ⏳ |
+| 📅 Reconstruction des tours | ⏳ |
+| ⚔️ Attribution des dégâts | ⏳ |
+| 📊 Export Excel | ⏳ |
+| 🔍 Replay | ⏳ |
+| 🌐 Interface graphique | ⏳ |
+
+---
+
+## 📁 Structure
 
 ```text
-Nox
-│
-├── docs        # Documentation du projet
-├── parser      # Code d'analyse des fichiers
-├── data        # Données d'entrée et résultats
-├── tests       # Tests automatiques
-├── assets      # Ressources diverses
-└── .github     # Configuration GitHub
+docs/
+parser/
+data/
+tests/
+assets/
 ```
 
+---
 
+## 📚 Documentation
 
-## État du projet
+- Roadmap
+- Règles métier
+- Phases
+- Invocations
+- Colonnes Excel
 
-🚧 Projet en développement
+---
 
-## Technologies prévues
+## 🎮 Vision du projet
 
-- Python
-- Traitement automatique de données
-- Fichiers Excel
-- Tests automatisés
+Le but n'est pas seulement de remplir un Excel.
+
+Le but est de construire **le meilleur analyseur de combats Wakfu**, capable de :
+
+- reconstruire un combat complet ;
+- expliquer chaque cellule de l'Excel ;
+- rejouer chaque événement ;
+- fonctionner sur tous les futurs combats sans modification.
+
+---
+
+Version : **0.1.0**
