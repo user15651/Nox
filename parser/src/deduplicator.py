@@ -1,25 +1,23 @@
 """
-Suppression des doublons.
+Analyse des doublons d'un log Wakfu.
 """
+
+from collections import defaultdict
 
 
 class Deduplicator:
 
-    def clean(self, lines):
+    def analyze(self, lines):
 
-        cleaned = []
+        occurrences = defaultdict(list)
 
-        previous = None
+        for line_number, line in enumerate(lines, start=1):
+            occurrences[line].append(line_number)
 
-        duplicates = 0
+        duplicates = {
+            line: positions
+            for line, positions in occurrences.items()
+            if len(positions) > 1
+        }
 
-        for line in lines:
-
-            if line == previous:
-                duplicates += 1
-                continue
-
-            cleaned.append(line)
-            previous = line
-
-        return cleaned, duplicates
+        return duplicates
