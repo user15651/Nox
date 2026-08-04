@@ -1,70 +1,62 @@
-import re
+from collections import defaultdict
 
 
 class EventMatcher:
-    """
-    Associe les doublons locaux.
 
-    Deux événements sont considérés comme jumeaux si :
+    def __init__(self, max_distance=200):
 
-        - leur acteur est identique
-        - leur message normalisé est identique
-        - ils apparaissent dans une petite fenêtre
-        - aucun des deux n'a déjà été associé
-    """
-
-    WINDOW_SIZE = 30
-
-    def normalize(self, text: str) -> str:
-
-        text = text.replace("\u202f", " ")
-
-        text = re.sub(r"\s+", " ", text)
-
-        return text.strip()
-
-    def signature(self, event):
-
-        return (
-            event.actor,
-            self.normalize(event.message),
-        )
+        self.max_distance = max_distance
 
     def match(self, events):
 
-        twins = {}
+        # signature -> liste des index
+        buckets = defaultdict(list)
 
-        used = set()
+        for index, event in enumerate(events):
 
-        total = len(events)
-
-        for i in range(total):
-
-            if i in used:
+            if event.signature is None:
                 continue
 
-            sig = self.signature(events[i])
+            buckets[event.signature].append(index)
 
-            #
-            # Recherche locale uniquement
-            #
+        twins = {}
+        used = set()
 
-            limit = min(total, i + self.WINDOW_SIZE + 1)
+        for signature, indices in buckets.items():
 
-            for j in range(i + 1, limit):
+            for index in indices:
 
-                if j in used:
+                if index in used:
                     continue
 
-                if self.signature(events[j]) != sig:
+                best_candidate = None
+                best_distance = None
+
+                for candidate in indices:
+
+                    if candidate == index:
+                        continue
+
+                    if candidate in used:
+                        continue
+
+                    distance = abs(candidate - index)
+
+                    if distance > self.max_distance:
+                        continue
+
+                    if best_distance is None or distance < best_distance:
+
+                        best_distance = distance
+                        best_candidate = candidate
+
+                if best_candidate is None:
                     continue
 
-                twins[i] = j
-                twins[j] = i
+                twins[index] = best_candidate
+                twins[best_candidate] = index
 
-                used.add(i)
-                used.add(j)
-
-                break
+                used.add(index)
+                used.add(best_candidate)
 
         return twins

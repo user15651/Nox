@@ -2,9 +2,14 @@ from pathlib import Path
 
 from reader import LogReader
 from event_parser import EventParser
+from event_filter import EventFilter
 from event_matcher import EventMatcher
+
 from action_builder import ActionBuilder
 from action_debugger import ActionDebugger
+
+from exporters.unmatched_exporter import UnmatchedExporter
+from unmatched_analyzer import UnmatchedAnalyzer
 
 
 def main():
@@ -15,35 +20,35 @@ def main():
 
     root = Path(__file__).resolve().parents[2]
 
-    log = root / "data" / "logs" / "combat.txt"
+    log_file = root / "data" / "logs" / "combat.txt"
 
-    # --------------------------------------------------
+    # ==================================================
     # Lecture
-    # --------------------------------------------------
+    # ==================================================
 
-    reader = LogReader(log)
+    reader = LogReader(log_file)
 
     lines = reader.read()
 
     print(f"Lignes lues          : {len(lines):,}")
 
-    # --------------------------------------------------
+    # ==================================================
     # Parsing
-    # --------------------------------------------------
+    # ==================================================
 
     parser = EventParser()
 
     combat_events = []
     game_events = []
     other_events = []
-    unparsed = []
+    unparsed_events = []
 
     for line in lines:
 
         event = parser.parse(line)
 
         if event is None:
-            unparsed.append(line)
+            unparsed_events.append(line)
             continue
 
         if event.category == "combat":
@@ -58,43 +63,131 @@ def main():
     print(f"Combat               : {len(combat_events):,}")
     print(f"Jeu                  : {len(game_events):,}")
     print(f"Autres catégories    : {len(other_events):,}")
-    print(f"Non reconnues        : {len(unparsed):,}")
+    print(f"Non reconnues        : {len(unparsed_events):,}")
 
-    # --------------------------------------------------
-    # Event Matcher
-    # --------------------------------------------------
+    # ==================================================
+    # Filtrage
+    # ==================================================
+
+    event_filter = EventFilter()
+
+    filtered_events = []
+    removed_events = []
+    skipped_events = []
+
+    for event in combat_events:
+
+        if event_filter.should_remove(event):
+            removed_events.append(event)
+            continue
+
+        if event_filter.should_skip_matching(event):
+            skipped_events.append(event)
+            continue
+
+        filtered_events.append(event)
+
+    print()
+    print("=" * 60)
+    print("EVENT FILTER")
+    print("=" * 60)
+
+    print(f"Evénements analysés  : {len(filtered_events):,}")
+    print(f"Supprimés            : {len(removed_events):,}")
+    print(f"Ignorés matching     : {len(skipped_events):,}")
+
+    # ==================================================
+    # Matching
+    # ==================================================
 
     matcher = EventMatcher()
 
-    twins = matcher.match(combat_events)
+    twins = matcher.match(filtered_events)
+
+    # ==================================================
+    # Export des événements non associés
+    # ==================================================
+
+    unmatched_exporter = UnmatchedExporter()
+
+    unmatched_file = (
+        root
+        / "data"
+        / "outputs"
+        / "debug"
+        / "unmatched_events.txt"
+    )
+
+    unmatched_events = unmatched_exporter.export(
+        filtered_events,
+        twins,
+        unmatched_file
+    )
 
     print()
     print("=" * 60)
     print("EVENT MATCHER")
     print("=" * 60)
 
-    print(f"Evénements combat    : {len(combat_events):,}")
-    print(f"Evénements associés  : {len(twins):,}")
-    print(f"Evénements sans jumeau : {len(combat_events) - len(twins):,}")
+    print(f"Evénements associés    : {len(twins):,}")
+    print(f"Evénements sans jumeau : {len(unmatched_events):,}")
 
-    # --------------------------------------------------
+    # ==================================================
+    # Analyse des événements non associés
+    # ==================================================
+
+    analyzer = UnmatchedAnalyzer()
+
+    stats = analyzer.analyze(unmatched_events)
+
+    print()
+    print("=" * 60)
+    print("UNMATCHED ANALYSIS")
+    print("=" * 60)
+
+    print()
+    print("Top acteurs")
+    print("-" * 60)
+
+    for actor, count in stats["actors"].most_common(15):
+        print(f"{actor:<35} {count}")
+
+    print()
+    print("Top préfixes")
+    print("-" * 60)
+
+    for prefix, count in stats["prefixes"].most_common(15):
+        print(f"{prefix:<35} {count}")
+
+    print()
+    print("Top messages")
+    print("-" * 60)
+
+    for message, count in stats["messages"].most_common(20):
+        print(f"{count:>4}  {message}")
+
+    print()
+    print(f"Evénements exportés : {len(unmatched_events)}")
+    print(unmatched_file)
+
+    # ==================================================
     # Construction des actions
-    # --------------------------------------------------
+    # ==================================================
 
     builder = ActionBuilder()
 
-    actions = builder.build(combat_events)
+    actions = builder.build(filtered_events)
 
     print()
     print(f"Actions détectées    : {len(actions):,}")
 
-    # --------------------------------------------------
-    # Export debug
-    # --------------------------------------------------
+    # ==================================================
+    # Export debug des actions
+    # ==================================================
 
     debugger = ActionDebugger()
 
-    debug_file = (
+    action_file = (
         root
         / "data"
         / "outputs"
@@ -102,40 +195,11 @@ def main():
         / "actions.txt"
     )
 
-    debugger.export(actions, debug_file)
+    debugger.export(actions, action_file)
 
     print()
-    print("Fichier debug créé :")
-    print(debug_file)
-
-    # --------------------------------------------------
-    # Aperçu des premières paires
-    # --------------------------------------------------
-
-    print()
-    print("=" * 60)
-    print("PREMIÈRES PAIRES")
-    print("=" * 60)
-
-    shown = set()
-    count = 0
-
-    for a, b in twins.items():
-
-        if a in shown:
-            continue
-
-        shown.add(a)
-        shown.add(b)
-
-        print()
-        print(f"[{a}] {combat_events[a].message}")
-        print(f"[{b}] {combat_events[b].message}")
-
-        count += 1
-
-        if count == 10:
-            break
+    print("Fichier actions :")
+    print(action_file)
 
 
 if __name__ == "__main__":
