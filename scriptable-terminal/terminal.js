@@ -308,7 +308,7 @@ function bingUrl(query) {
 
 async function fetchFeed(feed) {
   const request = new Request(feed.url);
-  request.timeoutInterval = 15;
+  request.timeoutInterval = 8;
   request.headers = {
     "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15",
     "Accept": "application/rss+xml, application/xml, text/xml"
@@ -325,7 +325,7 @@ async function fetchAllFeeds(config) {
   const tasks = [];
   for (const feed of config.feeds) tasks.push(() => fetchFeed(feed));
   for (const query of config.bingQueries) tasks.push(() => fetchBing(query));
-  const results = await mapLimit(tasks, 4, async task => {
+  const results = await mapLimit(tasks, 8, async task => {
     try {
       return await task();
     } catch (error) {
@@ -337,7 +337,7 @@ async function fetchAllFeeds(config) {
 
 async function fetchJson(url) {
   const request = new Request(url);
-  request.timeoutInterval = 15;
+  request.timeoutInterval = 8;
   request.headers = { "Accept": "application/json" };
   return request.loadJSON();
 }
@@ -706,6 +706,8 @@ function renderFallbackWidget(widget, message) {
 async function main() {
   const family = getWidgetFamily();
   let widget = new ListWidget();
+  renderFallbackWidget(widget, "Chargement des actualités…");
+  Script.setWidget(widget);
   let config = CONFIG;
   try {
     config = mergeConfig(CONFIG, await loadLocalConfig());
