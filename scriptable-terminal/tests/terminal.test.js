@@ -2,7 +2,14 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const terminal = require("../terminal.js");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const source = fs.readFileSync(require.resolve("../terminal.js"), "utf8")
+  .replace("await main();", "main();");
+const moduleUnderTest = { exports: {} };
+const evaluate = vm.runInThisContext("(function (module, exports) {\n" + source + "\n})");
+evaluate(moduleUnderTest, moduleUnderTest.exports);
+const terminal = moduleUnderTest.exports;
 
 test("normalizeText ignore la casse, les accents et la ponctuation", () => {
   assert.equal(terminal.normalizeText("  STMicro-électronics, Inc. "), "stmicro electronics inc");
@@ -193,7 +200,8 @@ test("renderWidget construit l en-tête, les actualités et les cryptos", () => 
   };
   global.Font = {
     boldMonospaced: size => ({ size, bold: true }),
-    mediumMonospaced: size => ({ size, bold: false })
+    mediumMonospaced: size => ({ size, bold: false }),
+    system: size => ({ size, bold: false })
   };
   global.WidgetLayout = { Vertical: "vertical", Horizontal: "horizontal" };
   try {
@@ -219,6 +227,9 @@ test("renderWidget construit l en-tête, les actualités et les cryptos", () => 
     assert.ok(texts.includes("SpaceX pose Starship"));
     assert.ok(texts.includes("BTC"));
     assert.ok(texts.includes("45 394 $"));
+    const fallback = new MockListWidget();
+    terminal.renderFallbackWidget(fallback, "Erreur de test");
+    assert.equal(fallback.children[0].text, "Erreur de test");
   } finally {
     for (const [name, value] of previous) {
       if (value === undefined) delete global[name];

@@ -695,9 +695,17 @@ async function updateCache(cache, translations, selectedItems) {
   await saveCache(cache);
 }
 
+function renderFallbackWidget(widget, message) {
+  widget.backgroundColor = new Color(CONFIG.colors.black);
+  const text = widget.addText(message);
+  text.textColor = new Color(CONFIG.colors.text);
+  text.font = Font.system(13);
+  text.lineLimit = 4;
+}
+
 async function main() {
   const family = getWidgetFamily();
-  const widget = new ListWidget();
+  let widget = new ListWidget();
   let config = CONFIG;
   try {
     config = mergeConfig(CONFIG, await loadLocalConfig());
@@ -709,9 +717,14 @@ async function main() {
     renderWidget(widget, model, config);
     await updateCache(cache, prepared.translations, selected);
   } catch (error) {
+    widget = new ListWidget();
     const model = buildWidgetModel([], [], config, family, new Date());
     model.error = "Actualités indisponibles. Vérifie la connexion puis actualise le widget.";
-    renderWidget(widget, model, config);
+    try {
+      renderWidget(widget, model, config);
+    } catch (renderError) {
+      renderFallbackWidget(widget, model.error);
+    }
   }
   try {
     widget.refreshAfterDate = new Date(Date.now() + config.refreshIntervalMinutes * 60 * 1000);
@@ -722,7 +735,17 @@ async function main() {
 }
 
 if (typeof Script !== "undefined" && typeof ListWidget !== "undefined") {
-  main().catch(() => Script.complete());
+  try {
+    await main();
+  } catch (error) {
+    try {
+      const widget = new ListWidget();
+      renderFallbackWidget(widget, "Actualités indisponibles. Ouvre le script dans Scriptable pour réessayer.");
+      Script.setWidget(widget);
+    } catch (fallbackError) {
+    }
+    Script.complete();
+  }
 } else if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     CONFIG,
@@ -746,6 +769,7 @@ if (typeof Script !== "undefined" && typeof ListWidget !== "undefined") {
     formatChange,
     buildWidgetModel,
     renderWidget,
+    renderFallbackWidget,
     mergeConfig,
     updateCache
   };
